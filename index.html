@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>초성 대화 방어전</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts (DoHyeon & Gowun Dodum) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Gowun Dodum', sans-serif;
+            background-color: #fff1f2; /* rose-50 */
+        }
+        .font-title {
+            font-family: 'Do Hyeon', sans-serif;
+        }
+        /* 카카오톡 스타일 말풍선 효과 (핑크 테마) */
+        .bubble-left::after {
+            content: '';
+            position: absolute;
+            left: -8px;
+            top: 12px;
+            border-width: 8px 8px 8px 0;
+            border-style: solid;
+            border-color: transparent white transparent transparent;
+            display: block;
+            width: 0;
+        }
+        .bubble-right::after {
+            content: '';
+            position: absolute;
+            right: -8px;
+            top: 12px;
+            border-width: 8px 0 8px 8px;
+            border-style: solid;
+            border-color: transparent transparent transparent #fbcfe8; /* pink-200 */
+            display: block;
+            width: 0;
+        }
+        @keyframes bounce-subtle {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+        .bounce-animation {
+            animation: bounce-subtle 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-rose-50 min-h-screen flex flex-col justify-between text-slate-800">
+
+    <!-- Header (Soft Pink) -->
+    <header class="bg-pink-300 border-b-4 border-slate-800 p-4 sticky top-0 z-50">
+        <div class="max-w-md mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-title text-slate-900 tracking-wider flex items-center gap-2">
+                <i data-lucide="message-square-heart" class="w-7 h-7 text-rose-600"></i>
+                초성 대화 방어전
+            </h1>
+            <button id="btn-help" class="bg-white hover:bg-rose-50 text-slate-800 p-2 rounded-full border-2 border-slate-900 transition-transform active:scale-95">
+                <i data-lucide="help-circle" class="w-5 h-5 text-pink-600"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-md w-full mx-auto p-4 flex flex-col justify-start gap-4">
+
+        <!-- 도움말 모달 -->
+        <div id="help-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in">
+            <div class="bg-white border-4 border-slate-900 rounded-3xl p-6 max-w-sm w-full shadow-[8px_8px_0px_0px_rgba(15,23,42,1)]">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-2xl font-title text-pink-600">게임 규칙 설명 🛡️</h3>
+                    <button onclick="toggleHelpModal()" class="text-slate-500 hover:text-slate-800"><i data-lucide="x" class="w-6 h-6"></i></button>
+                </div>
+                <div class="space-y-3 text-sm text-slate-700 leading-relaxed">
+                    <p class="font-semibold text-base text-pink-500">"띄어쓰기가 포함된 초성을 보고, 알맞은 대화 카드를 골라 방어하세요!"</p>
+                    <ol class="list-decimal pl-5 space-y-2">
+                        <li><strong>도전자 모드:</strong> 라운드마다 초성이 제시됩니다. 아래에 나오는 3가지 보기 카드 중 가장 알맞거나 기발한 문장을 터치해 보세요!</li>
+                        <li><strong>점수 산정:</strong> 완벽한 원래 진짜 정답을 골라내면 100점! 원래 의도는 아니었지만 그럴싸하고 더 웃긴 대안 오답을 골라도 높은 드립 보너스 점수를 받습니다!</li>
+                        <li><strong>중복 출제 제로:</strong> 플레이했던 문제는 한 세트 내에서 겹치지 않게 완벽 분리됩니다.</li>
+                    </ol>
+                    <div class="bg-pink-50 p-3 rounded-xl border border-pink-200 mt-2 text-xs">
+                        <span class="font-bold text-pink-700">예시 초성:</span> <code class="bg-pink-200 px-1.5 py-0.5 rounded font-mono font-bold">ㄱㅂㅎㄱ  ㅅㄷ</code><br>
+                        <span class="font-bold">보기 1:</span> 공부하기 싫다 (진짜 의도 🎯)<br>
+                        <span class="font-bold">보기 2:</span> 갈비 한 입 줘라 (꿀잼 대체 드립 🍖)
+                    </div>
+                </div>
+                <button onclick="toggleHelpModal()" class="w-full mt-6 bg-pink-400 hover:bg-pink-500 text-white font-bold py-3 rounded-2xl border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none transition-all">
+                    대화방 입장하기! 💬
+                </button>
+            </div>
+        </div>
+
+        <!-- 1. 모드 선택 화면 -->
+        <div id="screen-mode-select" class="flex flex-col gap-4 my-auto py-8">
+            <div class="text-center space-y-2 mb-4 bounce-animation">
+                <div class="inline-block bg-pink-100 border-2 border-pink-400 text-pink-700 px-3 py-1 rounded-full text-xs font-bold mb-1">
+                    신개념 우당탕탕 보기 선택식 드립 대전 💖
+                </div>
+                <h2 class="text-4xl font-title text-slate-900 leading-tight">초성 대화<br>방어전 🛡️</h2>
+                <p class="text-slate-500 text-sm px-4">채팅방에 날아온 저세상 초성 메시지! 하단에 날아오는 기발한 보기 카드를 골라 방어벽을 세우세요!</p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3">
+                <button onclick="startSinglePlayerGame()" class="group flex items-center justify-between bg-white hover:bg-rose-50 p-5 rounded-2xl border-3 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] transition-all active:translate-x-1 active:translate-y-1 active:shadow-none">
+                    <div class="flex items-center gap-3 text-left">
+                        <div class="bg-rose-100 p-3 rounded-xl border-2 border-slate-900 text-rose-600">
+                            <i data-lucide="swords" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-slate-900 group-hover:text-rose-600 transition-colors">방어전 시작하기 (3라운드)</h4>
+                            <p class="text-xs text-slate-500">기발한 보기 카드 중에서 최고의 답변 고르기!</p>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. 메인 게임 배틀 필드 (핑크 카카오톡 채팅방 비주얼) -->
+        <div id="screen-game-arena" class="hidden flex-grow flex flex-col justify-between gap-3">
+            <!-- 상단 바 및 정보 -->
+            <div class="bg-white p-3 rounded-2xl border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(15,23,42,1)] flex justify-between items-center text-xs">
+                <div class="flex items-center gap-1.5">
+                    <span id="game-badge-mode" class="bg-pink-100 text-pink-800 border border-pink-300 px-2 py-0.5 rounded-full font-bold">도전자 모드</span>
+                    <span id="game-badge-round" class="bg-slate-100 text-slate-800 px-2 py-0.5 rounded-full font-bold">라운드 1/3</span>
+                </div>
+                <!-- 타이머 및 라이프 -->
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-1 text-rose-500 font-bold" id="timer-container">
+                        <i data-lucide="clock" class="w-4 h-4 animate-pulse"></i>
+                        <span id="timer-sec">60s</span>
+                    </div>
+                    <div class="flex items-center gap-0.5 text-pink-500" id="hearts-container">
+                        <!-- 생명 아이콘 동적 생성 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 대화방 영역 (채팅 스크롤뷰 - 핑크 톤) -->
+            <div id="chat-scroller" class="flex-grow bg-rose-50/70 border-3 border-slate-900 rounded-3xl p-4 overflow-y-auto max-h-[380px] min-h-[250px] space-y-4 shadow-inner">
+                <!-- 시스템 가이드 메시지 -->
+                <div class="text-center text-[10px] bg-pink-100 text-rose-700 max-w-xs mx-auto py-1 px-3 rounded-full font-bold">
+                    💌 핑크빛 초성 대화방에 입장했습니다. (중복 방지 필터 ON)
+                </div>
+
+                <!-- 실시간 동적 말풍선들이 노출되는 공간 -->
+                <div id="chat-messages-container" class="space-y-4">
+                    <!-- 초성 제시 말풍선 -->
+                </div>
+            </div>
+
+            <!-- 객관식 보기 카드 레이아웃 -->
+            <div class="bg-white p-3 rounded-2xl border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(15,23,42,1)] space-y-3">
+                <div class="text-center text-xs text-rose-500 font-bold flex justify-center items-center gap-1">
+                    <i data-lucide="help-circle" class="w-3.5 h-3.5"></i> 이 초성에 대적할 가장 웃기거나 정확한 보기를 선택하세요!
+                </div>
+                
+                <!-- 보기 카드 3개가 동적으로 배치될 공간 -->
+                <div id="options-card-container" class="grid grid-cols-1 gap-2">
+                    <!-- 버튼들이 부착됩니다 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. 라운드 종료 / 스코어 보드 화면 -->
+        <div id="screen-score-board" class="hidden flex flex-col gap-4">
+            <div class="bg-white p-6 rounded-3xl border-3 border-slate-900 shadow-[6px_6px_0px_0px_rgba(15,23,42,1)] text-center space-y-4">
+                <h3 class="text-3xl font-title text-pink-600" id="result-title">🎉 방어전 완료!</h3>
+                
+                <div class="py-4 space-y-1">
+                    <span class="text-sm text-slate-400">최종 획득 스코어</span>
+                    <div class="text-5xl font-title text-pink-500" id="final-score">150점</div>
+                    <p class="text-xs text-slate-500" id="score-ranking-comment">당신의 한글 드립 등급은 '동네 드립 대장' 입니다!</p>
+                </div>
+
+                <!-- 플레이 결과 리스트 요약 -->
+                <div class="bg-pink-50/50 p-4 rounded-2xl border-2 border-slate-900 text-left max-h-[200px] overflow-y-auto space-y-2" id="round-results-summary">
+                    <!-- 라운드별 점수 기록 동적 추가 -->
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-2">
+                    <button onclick="shareGameResult()" class="bg-white hover:bg-rose-50 text-slate-800 font-bold py-2.5 rounded-xl border-2 border-slate-900 flex items-center justify-center gap-1.5 text-xs">
+                        <i data-lucide="share-2" class="w-4 h-4 text-pink-500"></i> 결과 박제하기
+                    </button>
+                    <button onclick="restartGame()" class="bg-pink-400 hover:bg-pink-500 text-white font-bold py-2.5 rounded-xl border-2 border-slate-900 flex items-center justify-center gap-1.5 text-xs shadow-[2px_2px_0px_0px_rgba(15,23,42,1)]">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i> 처음부터 다시 🔄
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-rose-100 border-t border-rose-200 py-3 text-center text-xs text-rose-400 sticky bottom-0">
+        <div class="max-w-md mx-auto">
+            <p>© 2026 초성 대화 방어전 • AI 드립 대결 플랫폼 💖</p>
+        </div>
+    </footer>
+
+    <!-- 로딩 스피너 및 알림 피드백 토스트 레이아웃 -->
+    <div id="ai-evaluation-toast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-3 rounded-2xl border-2 border-slate-700 shadow-xl flex items-center gap-3 text-xs z-50">
+        <div class="w-4 h-4 border-2 border-pink-400 border-t-transparent rounded-full animate-spin"></div>
+        <span>AI가 당신의 상상초월 방어력을 채점하는 중...</span>
+    </div>
+
+    <!-- 커스텀 알림/컨펌 모달 대용 토스트 -->
+    <div id="custom-alert-toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 bg-rose-600 text-white px-4 py-2.5 rounded-xl border-2 border-rose-800 shadow-lg text-xs z-50 font-bold transition-transform">
+        경고 메시지
+    </div>
+
+    <script>
+        // --- 1. 초기 전역 변수 및 게임 상태 정의 ---
+        const apiKey = "";
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'chosung-defense';
+
+        let globalUsedQuestions = [];
+
+        let gameState = {
+            mode: 'single',
+            currentRound: 1,
+            maxRounds: 3,
+            score: 0,
+            lives: 3,
+            timer: 60,
+            timerInterval: null,
+            // 띄어쓰기가 반영된 초성과, 맞추거나 골라 즐길 수 있는 3지 선다형 빵 터지는 보기 구성!
+            chosungList: [
+                { 
+                    chosung: "ㄱㅂㅎㄱ  ㅅㄷ", 
+                    original: "공부하기 싫다", 
+                    options: [
+                        { text: "공부하기 싫다", score: 100, isPerfect: true, desc: "원래 의도를 맞췄습니다! 초성 수비의 핵심! ✏️" },
+                        { text: "갈비 한입 줘라", score: 90, isPerfect: false, desc: "드립력 폭발! 배고픈 자의 완벽한 핑계입니다! 🍖" },
+                        { text: "국밥 한그릇 시켜", score: 75, isPerfect: false, desc: "든든하게 국밥 한 그릇 말아먹기 딱 좋은 자음 조합! 🍲" }
+                    ]
+                },
+                { 
+                    chosung: "ㄷㄱㅎㄱ  ㅅㄷ", 
+                    original: "등교하기 싫다", 
+                    options: [
+                        { text: "등교하기 싫다", score: 100, isPerfect: true, desc: "아침마다 외치는 바로 그 마음을 간파했습니다! 🏫" },
+                        { text: "동구 형님 가발사다", score: 95, isPerfect: false, desc: "전설의 효도 대화 등극! AI 대폭소 드립! 👨‍🦲" },
+                        { text: "당근 한개 살래", score: 80, isPerfect: false, desc: "당근마켓 네고왕이 다녀간 듯한 귀여운 생활형 드립! 🥕" }
+                    ]
+                },
+                { 
+                    chosung: "ㅁㄹㅌ  ㅁㄱ  ㅅㄷ", 
+                    original: "마라탕 먹고 싶다", 
+                    options: [
+                        { text: "마라탕 먹고 싶다", score: 100, isPerfect: true, desc: "혈중 마라 농도 충전 타임을 기막히게 맞췄습니다! 🌶️" },
+                        { text: "머리털 만개 소망", score: 95, isPerfect: false, desc: "세상에서 가장 절실하고 경건한 드립을 선택했습니다! 🙏" },
+                        { text: "모기퇴치 물약 사다", score: 70, isPerfect: false, desc: "여름철 필수 대화를 건져올린 실용주의 드립! 🦟" }
+                    ]
+                },
+                { 
+                    chosung: "ㅇㄴ  ㄴ  ㅂㄱ  ㅅㄷ", 
+                    original: "오늘 넘 보고 싶다", 
+                    options: [
+                        { text: "오늘 넘 보고 싶다", score: 100, isPerfect: true, desc: "핑크빛 대화방의 본래 로맨틱 목적지를 사수했습니다! 💕" },
+                        { text: "이모님 보쌈 곱빼기로", score: 95, isPerfect: false, desc: "로맨스보단 역시 야식! 엄청난 식탐 방어 성공! 🐷" },
+                        { text: "오뎅 넘 배고 프다", score: 80, isPerfect: false, desc: "길거리 포장마차 감성을 담은 촉촉한 드립! 🍢" }
+                    ]
+                },
+                { 
+                    chosung: "ㅂㄱㅍ  ㅂㅁㅈㄹ", 
+                    original: "배고파 밥먹자롱", 
+                    options: [
+                        { text: "배고파 밥먹자롱", score: 100, isPerfect: true, desc: "밥 귀신들의 본래 호출 신호를 원본 매치했습니다! 🍚" },
+                        { text: "바보펭귄 발버둥쳐", score: 95, isPerfect: false, desc: "세상에 이런 상상력이! 귀염뽀짝 동물원 드립! 🐧" },
+                        { text: "버거킹 불맛지림", score: 85, isPerfect: false, desc: "패스트푸드 중독자의 격렬하고 든든한 초성 매치! 🍔" }
+                    ]
+                },
+                { 
+                    chosung: "ㅊㅋ  ㅁㄱ  ㅅㄷ", 
+                    original: "치킨 먹고 싶다", 
+                    options: [
+                        { text: "치킨 먹고 싶다", score: 100, isPerfect: true, desc: "야식계의 최고 권엄자 '치느님' 정답 안착! 🍗" },
+                        { text: "치과 가기 싫다", score: 90, isPerfect: false, desc: "전 인류의 공포감을 자극하는 리얼 소름 돋는 명작 드립! 🦷" },
+                        { text: "청춘 망고 셰이크", score: 80, isPerfect: false, desc: "상큼하고 톡톡 튀는 에이드가 생각나는 이국적 드립! 🥭" }
+                    ]
+                },
+                { 
+                    chosung: "ㅂㅎㅇ  ㄲㄴㅅㄷ", 
+                    original: "방학이 끝났다", 
+                    options: [
+                        { text: "방학이 끝났다", score: 100, isPerfect: true, desc: "가장 눈물겹고 쓸쓸한 그 사실을 직격 타격했습니다... 😭" },
+                        { text: "바람불어 꽃날린다", score: 95, isPerfect: false, desc: "지나치게 감성적이고 수려해서 심사위원 기절 드립! 🌸" },
+                        { text: "병아리 꾹눌렀다", score: 80, isPerfect: false, desc: "어딘가 동심을 괴롭히는 듯한 황당한 드립 덩어리! 🐥" }
+                    ]
+                },
+                { 
+                    chosung: "ㅎㄷㅍ  ㅎㄱ  ㅅㄷ", 
+                    original: "핸드폰 하고 싶다", 
+                    options: [
+                        { text: "핸드폰 하고 싶다", score: 100, isPerfect: true, desc: "지금 쥐고 있는 문명을 더 적극적으로 누리겠다는 선포! 📱" },
+                        { text: "핫도그 한입 시식", score: 90, isPerfect: false, desc: "마트 푸드코트 앞을 서성이는 듯한 깜찍한 드립! 🌭" },
+                        { text: "호두파이 한개 소다", score: 75, isPerfect: false, desc: "엄청난 디저트 중독의 냄새가 폴폴 풍깁니다! 🥧" }
+                    ]
+                },
+                { 
+                    chosung: "ㄱㅅ  ㅁㅇㄷ", 
+                    original: "급식 맛있다", 
+                    options: [
+                        { text: "급식 맛있다", score: 100, isPerfect: true, desc: "오늘 메뉴가 스파게티인가 보군요! 해피 급식 엔딩! 🍝" },
+                        { text: "갈색 망아지", score: 85, isPerfect: false, desc: "갑자기 분위기 자연 다큐멘터리? 엉뚱해서 웃긴 드립! 🐴" },
+                        { text: "김밥 맛있당", score: 90, isPerfect: false, desc: "아주 자연스럽게 애교까지 녹여낸 사랑스러운 대답! 🍙" }
+                    ]
+                }
+            ],
+            currentProblem: null,
+            history: [],
+            players: []
+        };
+
+        window.onload = function() {
+            lucide.createIcons();
+            toggleHelpModal(true);
+        }
+
+        function toggleHelpModal(show = null) {
+            const modal = document.getElementById('help-modal');
+            if (show === true) {
+                modal.classList.remove('hidden');
+            } else if (show === false) {
+                modal.classList.add('hidden');
+            } else {
+                modal.classList.toggle('hidden');
+            }
+        }
+
+        function toggleApiKeySection() {
+            const sec = document.getElementById('api-key-section');
+            sec.classList.toggle('hidden');
+        }
+
+        function backToMain() {
+            document.getElementById('screen-mode-select').classList.remove('hidden');
+            document.getElementById('screen-game-arena').classList.add('hidden');
+            document.getElementById('screen-score-board').classList.add('hidden');
+            if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+        }
+
+        function showAlert(msg) {
+            const toast = document.getElementById('custom-alert-toast');
+            toast.innerText = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // --- 모드 세팅 및 시작 ---
+        function startSinglePlayerGame() {
+            gameState.mode = 'single';
+            gameState.currentRound = 1;
+            gameState.maxRounds = 3;
+            gameState.score = 0;
+            gameState.lives = 3;
+            gameState.history = [];
+            globalUsedQuestions = [];
+            
+            setupNewRound();
+        }
+
+        function startLocalMultiplay() {
+            gameState.mode = 'multi';
+            gameState.currentRound = 1;
+            gameState.maxRounds = 3;
+            gameState.score = 0;
+            gameState.lives = 3;
+            gameState.history = [];
+            globalUsedQuestions = [];
+
+            showAlert("친구와 번갈아 진행하며 재미있는 보기를 터치하며 골라가세요!");
+            setupNewRound();
+        }
+
+        // --- 중복 배제 라운드 픽커 로직 ---
+        function setupNewRound() {
+            let availableProblems = gameState.chosungList.filter(p => !globalUsedQuestions.includes(p.chosung));
+            
+            if (availableProblems.length === 0) {
+                globalUsedQuestions = [];
+                availableProblems = gameState.chosungList;
+            }
+
+            const selectProblem = availableProblems[Math.floor(Math.random() * availableProblems.length)];
+            gameState.currentProblem = selectProblem;
+            
+            globalUsedQuestions.push(selectProblem.chosung);
+
+            initArenaUI();
+        }
+
+        function initArenaUI() {
+            document.getElementById('screen-mode-select').classList.add('hidden');
+            document.getElementById('screen-game-arena').classList.remove('hidden');
+
+            const modeBadge = document.getElementById('game-badge-mode');
+            if (gameState.mode === 'single') {
+                modeBadge.innerText = "도전자 모드 ⚔️";
+                modeBadge.className = "bg-rose-100 text-rose-800 border border-rose-300 px-2 py-0.5 rounded-full font-bold text-[10px]";
+            } else {
+                modeBadge.innerText = "로컬 대전 🤝";
+                modeBadge.className = "bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded-full font-bold text-[10px]";
+            }
+
+            document.getElementById('game-badge-round').innerText = `라운드 ${gameState.currentRound}/${gameState.maxRounds}`;
+
+            // 타이머 재설정
+            gameState.timer = 60;
+            document.getElementById('timer-sec').innerText = `${gameState.timer}s`;
+            if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+            gameState.timerInterval = setInterval(() => {
+                gameState.timer--;
+                document.getElementById('timer-sec').innerText = `${gameState.timer}s`;
+                if (gameState.timer <= 0) {
+                    clearInterval(gameState.timerInterval);
+                    handleTimeOut();
+                }
+            }, 1000);
+
+            updateHeartsUI();
+
+            // 대화방에 첫 출제자의 질문 말풍선 깔기
+            const container = document.getElementById('chat-messages-container');
+            container.innerHTML = `
+                <div class="flex items-start gap-2 animate-fade-in">
+                    <div class="w-8 h-8 rounded-full bg-pink-400 border-2 border-slate-900 flex items-center justify-center font-bold text-xs text-white">출</div>
+                    <div class="space-y-1 w-full">
+                        <span class="text-[10px] text-slate-500 block font-bold">초성 챌린저</span>
+                        <div class="relative bg-white text-slate-900 p-3 rounded-2xl border-2 border-slate-900 max-w-[260px] shadow-sm bubble-left">
+                            <p class="text-xs text-rose-400 mb-1.5 font-bold">⚠️ 아래 띄어쓰기 힌트를 보고 아래 카드 중 골라봐!</p>
+                            <p class="font-mono tracking-widest font-extrabold text-2xl text-pink-600 bg-pink-50 p-2.5 rounded-xl border border-dashed border-pink-300 text-center select-all whitespace-pre-wrap">
+                                ${gameState.currentProblem.chosung}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('chat-scroller').scrollTop = document.getElementById('chat-scroller').scrollHeight;
+
+            // 보기 카드 동적 생성 및 장착 (피셔예이츠 셔플로 순서 무작위 섞기)
+            buildOptionCards();
+        }
+
+        function updateHeartsUI() {
+            const container = document.getElementById('hearts-container');
+            container.innerHTML = "";
+            for (let i = 0; i < 3; i++) {
+                const heart = document.createElement('i');
+                heart.setAttribute('data-lucide', 'heart');
+                if (i < gameState.lives) {
+                    heart.className = "w-4 h-4 fill-pink-500 text-pink-500";
+                } else {
+                    heart.className = "w-4 h-4 text-slate-300";
+                }
+                container.appendChild(heart);
+            }
+            lucide.createIcons();
+        }
+
+        // 보기 카드 셔플 렌더링
+        function buildOptionCards() {
+            const container = document.getElementById('options-card-container');
+            container.innerHTML = "";
+
+            // 얕은 복사 후 무작위 셔플
+            const options = [...gameState.currentProblem.options];
+            for (let i = options.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [options[i], options[j]] = [options[j], options[i]];
+            }
+
+            options.forEach((opt) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left bg-rose-50 hover:bg-rose-100/80 p-3 rounded-xl border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all active:translate-x-0.5 active:translate-y-0.5 active:shadow-none flex items-center justify-between group";
+                btn.onclick = () => selectOptionCard(opt);
+                btn.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <div class="w-5 h-5 rounded-full bg-pink-200 border border-slate-900 flex items-center justify-center text-[10px] font-bold group-hover:bg-pink-400 group-hover:text-white transition-colors">👉</div>
+                        <span class="font-bold text-sm text-slate-800">${opt.text}</span>
+                    </div>
+                    <span class="text-[10px] text-pink-500 font-semibold opacity-0 group-hover:opacity-100 transition-opacity">선택하기</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        // 카드를 터치해 답변을 제출했을 때의 처리 로직
+        function selectOptionCard(opt) {
+            if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+
+            // 유저의 말풍선 추가
+            appendUserChatMessage(opt.text);
+
+            // 보기 창 잠시 비우기 (중복 제출 방지)
+            document.getElementById('options-card-container').innerHTML = `
+                <div class="text-center py-4 text-xs text-slate-400 animate-pulse">
+                    AI 심사위원이 채점을 집계하고 있어요...
+                </div>
+            `;
+
+            // 로딩 스피너 및 AI 반응 추가
+            const toast = document.getElementById('ai-evaluation-toast');
+            toast.classList.remove('hidden');
+
+            setTimeout(() => {
+                toast.classList.add('hidden');
+                processSelectedResult(opt);
+            }, 1000);
+        }
+
+        function appendUserChatMessage(text) {
+            const container = document.getElementById('chat-messages-container');
+            const userMsg = document.createElement('div');
+            userMsg.className = "flex items-start justify-end gap-2 animate-fade-in";
+            userMsg.innerHTML = `
+                <div class="space-y-1 text-right">
+                    <span class="text-[10px] text-slate-500 block font-bold">나 (방어선수)</span>
+                    <div class="relative bg-pink-200 text-slate-900 p-3 rounded-2xl border-2 border-slate-900 max-w-[200px] shadow-sm bubble-right text-left">
+                        <span class="font-bold text-pink-950">${text}</span>
+                    </div>
+                </div>
+                <div class="w-8 h-8 rounded-full bg-pink-300 border-2 border-slate-900 flex items-center justify-center font-bold text-xs">나</div>
+            `;
+            container.appendChild(userMsg);
+            const scroller = document.getElementById('chat-scroller');
+            scroller.scrollTop = scroller.scrollHeight;
+        }
+
+        function processSelectedResult(opt) {
+            const scoreEarned = opt.score;
+            gameState.score += scoreEarned;
+
+            // 결과 보관
+            gameState.history.push({
+                chosung: gameState.currentProblem.chosung,
+                userText: opt.text,
+                original: gameState.currentProblem.original,
+                score: scoreEarned,
+                feedback: opt.desc
+            });
+
+            // 피드백 말풍선 추가
+            const container = document.getElementById('chat-messages-container');
+            const feedbackMsg = document.createElement('div');
+            feedbackMsg.className = "flex items-start gap-2 animate-fade-in";
+            feedbackMsg.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-pink-500 border-2 border-pink-700 flex items-center justify-center font-bold text-xs text-white">AI</div>
+                <div class="space-y-1 w-full">
+                    <span class="text-[10px] text-slate-500 block font-bold">드립 감별 판독기</span>
+                    <div class="relative bg-white text-slate-900 p-4 rounded-2xl border-2 border-slate-900 max-w-[240px] shadow-sm bubble-left space-y-2">
+                        <div class="flex items-center justify-between border-b border-rose-100 pb-1.5">
+                            <span class="text-xs font-bold text-pink-600">${opt.isPerfect ? "🎯 진짜 정답" : "🔥 기막힌 오답"}</span>
+                            <span class="text-lg font-title text-pink-500">+${scoreEarned}점</span>
+                        </div>
+                        <p class="text-xs text-slate-700 leading-relaxed">${opt.desc}</p>
+                    </div>
+                </div>
+            `;
+            container.appendChild(feedbackMsg);
+
+            // 다음 라운드 버튼 설치
+            const nextActionContainer = document.createElement('div');
+            nextActionContainer.className = "flex justify-center p-2 animate-fade-in";
+            
+            const isLastRound = (gameState.currentRound >= gameState.maxRounds);
+            const buttonText = isLastRound ? "전체 최종 성적 확인하기 🏆" : "다음 대화방으로 이동 ➡️";
+            
+            nextActionContainer.innerHTML = `
+                <button onclick="handleRoundTransition()" class="bg-pink-400 hover:bg-pink-500 text-white text-xs font-bold py-2.5 px-5 rounded-xl border border-pink-500 shadow-md active:scale-95 transition-all">
+                    ${buttonText}
+                </button>
+            `;
+            container.appendChild(nextActionContainer);
+            
+            const scroller = document.getElementById('chat-scroller');
+            scroller.scrollTop = scroller.scrollHeight;
+        }
+
+        // 힌트 보기 시, 보기 3가지 중 가장 가치 낮은 1개 보기를 소거해주거나 점수 보너스 알림
+        function revealHintCurrentRound() {
+            if (gameState.lives <= 1) {
+                showAlert("생명이 부족하여 힌트를 얻을 수 없습니다!");
+                return;
+            }
+            
+            gameState.lives--;
+            updateHeartsUI();
+
+            // 정답이 무엇인지 넌지시 알려주는 어절 힌트
+            const originalText = gameState.currentProblem.original;
+            const firstWord = originalText.split(' ')[0];
+
+            const container = document.getElementById('chat-messages-container');
+            const hintMsg = document.createElement('div');
+            hintMsg.className = "flex items-start gap-2 animate-fade-in";
+            hintMsg.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-amber-400 border-2 border-amber-600 flex items-center justify-center font-bold text-xs text-white">💡</div>
+                <div class="space-y-1 w-full">
+                    <span class="text-[10px] text-slate-500 block font-bold">비밀 힌트 요정</span>
+                    <div class="relative bg-amber-50 text-amber-950 p-4 rounded-2xl border-2 border-amber-400 max-w-[240px] shadow-sm bubble-left space-y-1">
+                        <p class="text-xs font-bold text-amber-700">진짜 정답의 첫 낱말 힌트:</p>
+                        <p class="text-base font-bold bg-white px-2 py-1 rounded-lg border border-amber-200 text-center text-amber-600">
+                            "${firstWord}..."
+                        </p>
+                    </div>
+                </div>
+            `;
+            container.appendChild(hintMsg);
+            
+            const scroller = document.getElementById('chat-scroller');
+            scroller.scrollTop = scroller.scrollHeight;
+        }
+
+        function handleRoundTransition() {
+            if (gameState.lives <= 0 || gameState.currentRound >= gameState.maxRounds) {
+                showFinalScoreScreen();
+            } else {
+                gameState.currentRound++;
+                setupNewRound();
+            }
+        }
+
+        function handleTimeOut() {
+            gameState.lives--;
+            updateHeartsUI();
+
+            showAlert("제한 시간이 초과되었습니다! 다음 라운드로 패스합니다. ⏰");
+
+            gameState.history.push({
+                chosung: gameState.currentProblem.chosung,
+                userText: "(시간 초과 탈락)",
+                original: gameState.currentProblem.original,
+                score: 0,
+                feedback: "제한 시간이 초과되어 대화 성벽이 무너졌습니다."
+            });
+
+            if (gameState.lives <= 0) {
+                showFinalScoreScreen();
+            } else {
+                handleRoundTransition();
+            }
+        }
+
+        function showFinalScoreScreen() {
+            if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+
+            document.getElementById('screen-game-arena').classList.add('hidden');
+            document.getElementById('screen-score-board').classList.remove('hidden');
+
+            const scoreValue = document.getElementById('final-score');
+            scoreValue.innerText = `${gameState.score}점`;
+
+            const comment = document.getElementById('score-ranking-comment');
+            if (gameState.score >= 280) {
+                comment.innerText = "👑 우주가 인정한 '드립 신선' 급 수비력입니다!";
+                comment.className = "text-sm font-bold text-pink-600 mt-1 animate-pulse";
+            } else if (gameState.score >= 220) {
+                comment.innerText = "🔥 급식실 핵인싸 수준의 웃음 사냥꾼!";
+                comment.className = "text-sm font-bold text-pink-500 mt-1";
+            } else {
+                comment.innerText = "😀 소박하고 건강한 센스의 소유자군요!";
+                comment.className = "text-sm font-bold text-slate-600 mt-1";
+            }
+
+            const summaryContainer = document.getElementById('round-results-summary');
+            summaryContainer.innerHTML = "";
+
+            gameState.history.forEach((h, idx) => {
+                const item = document.createElement('div');
+                item.className = "bg-white p-3 rounded-xl border border-pink-200 text-xs space-y-1";
+                item.innerHTML = `
+                    <div class="flex justify-between font-bold">
+                        <span class="text-slate-700">라운드 ${idx + 1}: [ ${h.chosung} ]</span>
+                        <span class="text-pink-500">${h.score}점</span>
+                    </div>
+                    <div class="text-slate-500">
+                        내가 고른 방어구: <span class="text-pink-600 font-semibold">"${h.userText}"</span>
+                    </div>
+                    <div class="text-[10px] text-slate-400">
+                        원래 진짜 정답: ${h.original}
+                    </div>
+                `;
+                summaryContainer.appendChild(item);
+            });
+        }
+
+        function shareGameResult() {
+            let shareText = `🛡️ [초성 대화 방어전 최종 결과]\n`;
+            shareText += `선택 대결 총점: ${gameState.score}점\n\n`;
+            
+            gameState.history.forEach((h, idx) => {
+                shareText += `${idx+1}라운드 초성: ${h.chosung}\n`;
+                shareText += `선택 문장: "${h.userText}" (${h.score}점)\n\n`;
+            });
+            shareText += `너도 나와서 어떤 문장이 제일 어울리는지 골라봐! 💖`;
+
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = shareText;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            
+            try {
+                document.execCommand('copy');
+                showAlert("결과가 복사되었습니다! 친구들에게 자랑해봐요! 💬");
+            } catch (err) {
+                showAlert("복사에 실패했습니다.");
+            }
+            document.body.removeChild(tempTextArea);
+        }
+
+        function restartGame() {
+            backToMain();
+        }
+    </script>
+</body>
+</html>
